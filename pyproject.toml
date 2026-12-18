@@ -1,0 +1,46 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "promptshield"
+version = "1.0.0"
+description = "Reversible secret & PII scrubber for LLM prompts: redact API keys, DB URLs, private keys and PII into typed placeholders, then restore them locally from the AI reply."
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.9"
+authors = [{name = "PromptShield Contributors"}]
+keywords = ["llm", "secrets", "redaction", "pii", "privacy", "security", "chatgpt", "claude", "cursor", "codex", "secret-scanning"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Security",
+]
+dependencies = []
+
+[project.urls]
+Homepage = "https://scramers.github.io/promptshield/"
+Repository = "https://github.com/Scramers/promptshield"
+"Source Code" = "https://github.com/Scramers/promptshield"
+"Bug Tracker" = "https://github.com/Scramers/promptshield/issues"
+"Pro Kit" = "https://github.com/sponsors/Scramers"
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0.0"]
+
+[project.scripts]
+promptshield = "promptshield.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["promptshield*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

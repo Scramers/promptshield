@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+*.egg-info/
+dist/
+build/
+# vault maps contain the real secrets - never commit them
+vault.json
+*.vault.json
+promptshield-vault*.json

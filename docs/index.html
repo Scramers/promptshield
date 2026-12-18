@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PromptShield — Scrub Secrets &amp; PII from LLM Prompts, Restore Locally (Free, Offline)</title>
+<meta name="description" content="Free client-side secret scrubber for ChatGPT, Claude, Cursor and Codex prompts. Replaces API keys, database URLs, private keys, JWTs and PII with reversible placeholders and restores them locally from the AI reply. Nothing ever leaves your browser.">
+<meta name="keywords" content="secret scrubber, redact API keys, remove secrets from prompt, PII redaction, ChatGPT privacy, Claude, Cursor, Codex, .env leak, reversible redaction">
+<meta name="robots" content="index, follow">
+<meta name="theme-color" content="#0b1020">
+<link rel="canonical" href="https://scramers.github.io/promptshield/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="PromptShield">
+<meta property="og:title" content="PromptShield — Scrub secrets from LLM prompts, restore them locally">
+<meta property="og:description" content="Paste code, .env, stack traces or logs. PromptShield swaps secrets and PII for typed placeholders like &lt;OPENAI_API_KEY_1&gt;, then restores the AI reply locally. 100% offline in your browser.">
+<meta property="og:url" content="https://scramers.github.io/promptshield/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="PromptShield — reversible secret scrubber for LLM prompts">
+<meta name="twitter:description" content="Scrub secrets &amp; PII before pasting into ChatGPT, Claude, Cursor or Codex. Restore locally. Nothing leaves your browser.">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebApplication",
+      "name": "PromptShield",
+      "url": "https://scramers.github.io/promptshield/",
+      "applicationCategory": "SecurityApplication",
+      "operatingSystem": "Any (web browser)",
+      "description": "Client-side reversible secret and PII scrubber for LLM prompts.",
+      "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
+      "isAccessibleForFree": true,
+      "codeRepository": "https://github.com/Scramers/promptshield",
+      "license": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {"@type": "Question", "name": "Does PromptShield upload my text?", "acceptedAnswer": {"@type": "Answer", "text": "No. All detection, redaction and restoration runs locally in your browser with plain JavaScript. Nothing ever leaves your browser, and the page works offline."}},
+        {"@type": "Question", "name": "How does reversible redaction work?", "acceptedAnswer": {"@type": "Answer", "text": "Each unique secret or PII value is replaced by a typed placeholder such as <OPENAI_API_KEY_1> or <EMAIL_1>. The mapping is kept in memory for your session (or in a local vault JSON file with the CLI). When the AI replies using those placeholders, Restore puts the original values back locally."}},
+        {"@type": "Question", "name": "Which secrets can PromptShield detect?", "acceptedAnswer": {"@type": "Answer", "text": "38 detectors cover OpenAI, Anthropic, xAI, Google, GitHub, GitLab, Stripe, Slack, AWS, database connection URLs, PEM private keys, JWTs, Bearer tokens, generic high-entropy secrets, emails, IP addresses, phone numbers, payment cards and China ID numbers."}},
+        {"@type": "Question", "name": "Is there a command-line version?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. The MIT-licensed Python CLI on GitHub offers scan, redact, restore and patterns commands, with --fail-on-secrets for CI."}},
+        {"@type": "Question", "name": "What is in the Pro Kit?", "acceptedAnswer": {"@type": "Answer", "text": "The Pro Kit (Solo $29, Team $79) adds a GitHub Actions pull-request secret-leak gate, a Git pre-commit hook, a SOC 2 / HIPAA / PIPL compliance rule pack and an executive HTML audit report."}}
+      ]
+    }
+  ]
+}
+</script>
+<style>
+:root{--bg:#0b1020;--panel:#121a30;--panel2:#0f1628;--line:#22304f;--text:#e6ecf7;--muted:#93a1bd;--accent:#5eead4;--accent2:#818cf8;--warn:#fbbf24;--danger:#fb7185;--ok:#34d399}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:radial-gradient(1200px 600px at 20% -10%,#1b2550 0%,var(--bg) 60%);color:var(--text)}
+a{color:var(--accent)}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+header.top{border-bottom:1px solid var(--line);background:rgba(11,16,32,.7);position:sticky;top:0;backdrop-filter:blur(8px);z-index:5}
+header.top .wrap{display:flex;align-items:center;justify-content:space-between;height:60px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px;color:var(--text);text-decoration:none}
+.logo{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:grid;place-items:center;color:#06101f;font-weight:900}
+nav a{margin-left:18px;text-decoration:none;color:var(--muted);font-size:14px}
+nav a:hover{color:var(--text)}
+.hero{padding:44px 0 18px;text-align:center}
+.hero h1{font-size:38px;line-height:1.15;margin:0 0 12px;letter-spacing:-.02em}
+.hero h1 span{background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{color:var(--muted);max-width:760px;margin:0 auto;font-size:17px}
+.pill{display:inline-flex;gap:8px;align-items:center;border:1px solid #1f4d45;background:#0d2a26;color:#9ff3e3;border-radius:999px;padding:5px 12px;font-size:13px;margin-bottom:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.tabs{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+.tab{background:var(--panel2);border:1px solid var(--line);color:var(--muted);padding:9px 16px;border-radius:10px;cursor:pointer;font-weight:600}
+.tab.active{color:#06101f;background:linear-gradient(90deg,var(--accent),#7dd3fc);border-color:transparent}
+.toggles{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 14px}
+.switch{display:flex;align-items:center;gap:8px;background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer;user-select:none}
+.switch input{accent-color:var(--accent);width:16px;height:16px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:860px){.grid{grid-template-columns:1fr}.hero h1{font-size:30px}nav a{margin-left:10px}}
+label.lbl{display:block;font-size:13px;color:var(--muted);margin-bottom:6px;font-weight:600}
+textarea,pre.out{width:100%;min-height:300px;background:#080d1b;color:var(--text);border:1px solid var(--line);border-radius:12px;padding:12px;font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;resize:vertical}
+pre.out{margin:0;white-space:pre-wrap;word-break:break-word;overflow:auto;max-height:520px}
+pre.hl{max-height:260px;min-height:80px}
+mark{border-radius:4px;padding:0 2px;color:#06101f}
+mark.api_keys{background:#fca5a5}mark.cloud_db{background:#fcd34d}mark.private_keys_jwt{background:#c4b5fd}mark.pii{background:#7dd3fc}
+.ph{color:var(--accent);font-weight:700}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+button.btn{background:linear-gradient(90deg,var(--accent),#7dd3fc);color:#06101f;border:0;border-radius:10px;padding:9px 14px;font-weight:700;cursor:pointer}
+button.ghost{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:9px 14px;cursor:pointer;font-weight:600}
+button:hover{filter:brightness(1.08)}
+.stats{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;min-height:28px}
+.chip{border:1px solid var(--line);background:var(--panel2);border-radius:999px;padding:4px 10px;font-size:12.5px;color:var(--muted)}
+.chip b{color:var(--text)}
+.status{font-size:13px;color:var(--ok);margin-left:auto}
+section{padding:26px 0}
+h2{font-size:26px;margin:0 0 14px;letter-spacing:-.01em}
+h3{margin:0 0 8px;font-size:17px}
+.cols3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+@media(max-width:860px){.cols3{grid-template-columns:1fr}}
+pre.code{background:#080d1b;border:1px solid var(--line);border-radius:12px;padding:14px;overflow:auto;font:13px/1.55 ui-monospace,Menlo,Consolas,monospace}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{border-bottom:1px solid var(--line);padding:10px;text-align:left}
+.price{font-size:30px;font-weight:800}
+.price small{font-size:13px;color:var(--muted);font-weight:500}
+.featured{border-color:#3b4a7a;background:linear-gradient(180deg,#16203c,var(--panel))}
+details{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:8px;background:var(--panel)}
+summary{cursor:pointer;font-weight:600}
+details p{color:var(--muted);margin:8px 0 0}
+footer{border-top:1px solid var(--line);padding:26px 0 40px;color:var(--muted);font-size:14px;margin-top:20px}
+footer a{margin-right:14px}
+.muted{color:var(--muted)}
+.legend span{margin-right:12px;font-size:12.5px;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:middle}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="./"><span class="logo">PS</span> PromptShield</a>
+  <nav>
+    <a href="#tool">Scrubber</a><a href="#cli">CLI</a><a href="#pro">Pro Kit</a>
+    <a href="https://github.com/Scramers/promptshield" rel="noopener">GitHub</a>
+    <a href="https://scramers.github.io/tokenguard/">TokenGuard</a>
+  </nav>
+</div></header>
+
+<main class="wrap">
+<section class="hero">
+  <div class="pill">🔒 100% client-side · Nothing ever leaves your browser · Works offline</div>
+  <h1>Scrub secrets &amp; PII from prompts.<br><span>Restore the AI reply locally.</span></h1>
+  <p>Paste code, a <code>.env</code> file, a stack trace, SQL or a JSON log. PromptShield replaces API keys, database URLs, private keys and personal data with reversible placeholders like <code>&lt;OPENAI_API_KEY_1&gt;</code> — so you can paste safely into ChatGPT, Claude, Cursor or Codex, then restore the real values from the reply.</p>
+</section>
+
+<section id="tool" style="padding-top:6px">
+<div class="card">
+  <div class="tabs" role="tablist">
+    <button class="tab active" id="tab-scrub" role="tab" aria-selected="true" data-tab="scrub">1 · Scrub for LLM</button>
+    <button class="tab" id="tab-restore" role="tab" aria-selected="false" data-tab="restore">2 · Restore AI Reply</button>
+  </div>
+
+  <div class="toggles" id="toggles" aria-label="Detector categories">
+    <label class="switch"><input type="checkbox" data-cat="api_keys" checked> API Keys</label>
+    <label class="switch"><input type="checkbox" data-cat="cloud_db" checked> Cloud / DB URLs</label>
+    <label class="switch"><input type="checkbox" data-cat="private_keys_jwt" checked> Private Keys / JWT</label>
+    <label class="switch"><input type="checkbox" data-cat="pii" checked> Emails / IPs / PII</label>
+  </div>
+
+  <div id="panel-scrub">
+    <div class="grid">
+      <div>
+        <label class="lbl" for="input">Your prompt / code / .env / log</label>
+        <textarea id="input" spellcheck="false" placeholder="Paste here… detection runs instantly as you type."></textarea>
+        <div class="row">
+          <button class="ghost" id="btn-sample">✨ Load realistic sample</button>
+          <button class="ghost" id="btn-clear">Clear</button>
+        </div>
+        <label class="lbl" style="margin-top:12px">Detected &amp; highlighted in original</label>
+        <pre class="out hl" id="highlight" aria-live="polite"></pre>
+        <div class="legend" style="margin-top:6px"><span><i style="background:#fca5a5"></i>API keys</span><span><i style="background:#fcd34d"></i>Cloud/DB</span><span><i style="background:#c4b5fd"></i>Private keys/JWT</span><span><i style="background:#7dd3fc"></i>PII</span></div>
+      </div>
+      <div>
+        <label class="lbl">Safe prompt (placeholders)</label>
+        <pre class="out" id="scrubbed" aria-live="polite"></pre>
+        <div class="row">
+          <button class="btn" id="btn-copy">📋 Copy Safe Prompt</button>
+          <button class="ghost" id="btn-download-map">Download vault map (.json)</button>
+          <span class="status" id="copy-status"></span>
+        </div>
+        <div class="stats" id="stats"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="panel-restore" hidden>
+    <div class="grid">
+      <div>
+        <label class="lbl" for="reply">AI reply containing &lt;TYPE_N&gt; placeholders</label>
+        <textarea id="reply" spellcheck="false" placeholder="Paste the model's answer here…"></textarea>
+        <div class="row">
+          <button class="ghost" id="btn-sample-reply">✨ Load sample AI reply</button>
+          <span class="muted" id="map-info" style="font-size:13px"></span>
+        </div>
+      </div>
+      <div>
+        <label class="lbl">Restored reply (local only)</label>
+        <pre class="out" id="restored" aria-live="polite"></pre>
+        <div class="row">
+          <button class="btn" id="btn-copy-restored">📋 Copy Restored Reply</button>
+          <span class="status" id="restore-status"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</section>
+
+<section id="how">
+  <h2>How reversible redaction works</h2>
+  <div class="cols3">
+    <div class="card"><h3>1. Scrub</h3><p class="muted">38 high-precision detectors find secrets and PII. Each unique value gets a stable typed placeholder, e.g. the same key always becomes <code>&lt;OPENAI_API_KEY_1&gt;</code>, so the model still understands structure and relationships.</p></div>
+    <div class="card"><h3>2. Ask the AI</h3><p class="muted">Copy the safe prompt into ChatGPT, Claude, Cursor, Codex or any other assistant. Tip: tell the model “keep placeholders like &lt;EMAIL_1&gt; unchanged”.</p></div>
+    <div class="card"><h3>3. Restore</h3><p class="muted">Paste the reply into the Restore tab. The in-memory session map puts every original value back — locally, without any network request.</p></div>
+  </div>
+</section>
+
+<section id="cli">
+  <h2>Command-line quickstart (MIT, zero dependencies)</h2>
+  <pre class="code">pip install git+https://github.com/Scramers/promptshield.git
+
+promptshield scan . --fail-on-secrets          # audit repo, exit 1 on leaks (CI)
+promptshield redact prompt.txt --map vault.json &gt; safe_prompt.txt
+promptshield restore reply.txt --map vault.json
+promptshield patterns                          # list all 38 detectors</pre>
+  <p class="muted">Source: <a href="https://github.com/Scramers/promptshield">github.com/Scramers/promptshield</a></p>
+</section>
+
+<section id="pro">
+  <h2>Open source vs Pro Kit</h2>
+  <div class="cols3">
+    <div class="card">
+      <h3>Open Source</h3><div class="price">$0 <small>MIT</small></div>
+      <table><tbody>
+        <tr><td>38 detectors</td><td>✅</td></tr>
+        <tr><td>Reversible redact / restore CLI</td><td>✅</td></tr>
+        <tr><td>Browser scrubber</td><td>✅</td></tr>
+        <tr><td>PR secret-leak gate</td><td>—</td></tr>
+        <tr><td>Pre-commit hook</td><td>—</td></tr>
+        <tr><td>Compliance pack + HTML report</td><td>—</td></tr>
+      </tbody></table>
+      <div class="row"><a class="ghost" style="text-decoration:none" href="https://github.com/Scramers/promptshield">View on GitHub</a></div>
+    </div>
+    <div class="card featured">
+      <h3>Pro Kit · Solo</h3><div class="price">$29 <small>one-time</small></div>
+      <table><tbody>
+        <tr><td>Everything in Open Source</td><td>✅</td></tr>
+        <tr><td>GitHub Actions PR secret-leak gate</td><td>✅</td></tr>
+        <tr><td>Drop-in Git pre-commit hook</td><td>✅</td></tr>
+        <tr><td>SOC 2 / HIPAA / PIPL rule pack</td><td>✅</td></tr>
+        <tr><td>Executive HTML audit report</td><td>✅</td></tr>
+        <tr><td>License</td><td>1 developer</td></tr>
+      </tbody></table>
+    </div>
+    <div class="card featured">
+      <h3>Pro Kit · Team</h3><div class="price">$79 <small>one-time</small></div>
+      <table><tbody>
+        <tr><td>Everything in Solo</td><td>✅</td></tr>
+        <tr><td>Use across your organization</td><td>✅</td></tr>
+        <tr><td>Shared policy pack for all repos</td><td>✅</td></tr>
+        <tr><td>Priority support</td><td>✅</td></tr>
+        <tr><td>License</td><td>up to 25 developers</td></tr>
+        <tr><td>Self-hosted, no SaaS</td><td>✅</td></tr>
+      </tbody></table>
+    </div>
+  </div>
+  <div class="row" style="justify-content:center;margin-top:16px">
+    <a href="https://github.com/sponsors/Scramers" rel="noopener"><button class="btn">Get the Pro Kit via GitHub Sponsors</button></a>
+    <a href="https://github.com/Scramers/promptshield/issues/new?title=PromptShield+Pro+Kit+License+Request" rel="noopener"><button class="ghost">Request a Pro Kit license</button></a>
+  </div>
+</section>
+
+<section id="faq">
+  <h2>FAQ</h2>
+  <details><summary>Does PromptShield upload my text?</summary><p>No. All detection, redaction and restoration runs locally in your browser with plain JavaScript. Nothing ever leaves your browser, and the page works offline.</p></details>
+  <details><summary>How does reversible redaction work?</summary><p>Each unique secret or PII value is replaced by a typed placeholder such as &lt;OPENAI_API_KEY_1&gt; or &lt;EMAIL_1&gt;. The mapping is kept in memory for your session (or in a local vault JSON file with the CLI). When the AI replies using those placeholders, Restore puts the original values back locally.</p></details>
+  <details><summary>Which secrets can PromptShield detect?</summary><p>38 detectors cover OpenAI, Anthropic, xAI, Google, GitHub, GitLab, Stripe, Slack, AWS, database connection URLs, PEM private keys, JWTs, Bearer tokens, generic high-entropy secrets, emails, IP addresses, phone numbers, payment cards and China ID numbers.</p></details>
+  <details><summary>Is there a command-line version?</summary><p>Yes. The MIT-licensed Python CLI on GitHub offers scan, redact, restore and patterns commands, with --fail-on-secrets for CI.</p></details>
+  <details><summary>What is in the Pro Kit?</summary><p>The Pro Kit (Solo $29, Team $79) adds a GitHub Actions pull-request secret-leak gate, a Git pre-commit hook, a SOC 2 / HIPAA / PIPL compliance rule pack and an executive HTML audit report.</p></details>
+</section>
+</main>
+
+<footer><div class="wrap">
+  <div>PromptShield · MIT licensed · <a href="https://github.com/Scramers/promptshield">GitHub repo</a> · <a href="https://github.com/sponsors/Scramers">Sponsor</a></div>
+  <div style="margin-top:8px">Also from us: <a href="https://scramers.github.io/tokenguard/">TokenGuard — AI coding spend &amp; MCP context bloat auditor</a><a href="https://github.com/Scramers/tokenguard">TokenGuard on GitHub</a></div>
+</div></footer>
+
+<script>
+(function () {
+"use strict";
+var B = "(?<![A-Za-z0-9_\\-])", E = "(?![A-Za-z0-9_\\-])";
+function shannon(s){ if(!s) return 0; var c={}, i; for(i=0;i<s.length;i++){c[s[i]]=(c[s[i]]||0)+1;} var h=0,n=s.length; for(var k in c){var p=c[k]/n; h-=p*Math.log2(p);} return h; }
+function luhn(v){ var d=v.replace(/\D/g,""); if(d.length<13||d.length>19) return false; var t=0; for(var i=0;i<d.length;i++){ var x=+d[d.length-1-i]; if(i%2===1){x*=2; if(x>9)x-=9;} t+=x;} return t%10===0; }
+var W=[7,9,10,5,8,4,2,1,6,3,7,9,10,5,8,4,2], CK="10X98765432";
+function cnid(v){ v=v.toUpperCase(); if(!/^\d{17}[\dX]$/.test(v)) return false; var y=+v.substr(6,4),m=+v.substr(10,2),d=+v.substr(12,2); if(y<1900||y>2099||m<1||m>12||d<1||d>31) return false; var s=0; for(var i=0;i<17;i++) s+=(+v[i])*W[i]; return CK[s%11]===v[17]; }
+function validIp(ip){ var p=ip.split("."); return p.length===4 && p.every(function(x){return /^\d+$/.test(x) && +x<=255 && (x==="0"||x[0]!=="0");}); }
+function privIp(ip){ var a=+ip.split(".")[0], b=+ip.split(".")[1]; return a===10||a===127||(a===172&&b>=16&&b<=31)||(a===192&&b===168)||(a===169&&b===254)||a===0; }
+function ipPrivate(v){ return validIp(v)&&privIp(v); }
+function ipPublic(v){ return validIp(v)&&!privIp(v)&&(+v.split(".")[0])<224; }
+function entropySecret(v){ if(v.length<16) return false; if("<$>{%[".indexOf(v[0])>=0) return false; if(["changeme","password","your_api_key_here","example","placeholder"].indexOf(v.toLowerCase())>=0) return false; if(/^[A-Z][A-Z0-9_]*_\d+$/.test(v)) return false; var cls=[/[a-z]/,/[A-Z]/,/\d/,/[^A-Za-z0-9]/].filter(function(r){return r.test(v);}).length; if(cls<2) return false; if(/^[A-Za-z_\-.\/]+$/.test(v) && /[_\-.\/]/.test(v) && !/\d/.test(v)) return false; return shannon(v)>=3.6; }
+function bearerOk(v){ return v.length>=16 && shannon(v)>=3.0; }
+function D(id,type,cat,sev,re,group,validator,priority){ return {id:id,type:type,category:cat,severity:sev,re:re,group:group||0,validator:validator||null,priority:priority||50}; }
+var A="api_keys", C="cloud_db", K="private_keys_jwt", P="pii";
+var DETECTORS=[
+D("anthropic_api_key","ANTHROPIC_API_KEY",A,"critical",new RegExp(B+"sk-ant-[A-Za-z0-9_\\-]{20,}"+E,"g"),0,null,95),
+D("openai_api_key","OPENAI_API_KEY",A,"critical",new RegExp(B+"sk-(?!ant-)(?:proj-|svcacct-|admin-)?[A-Za-z0-9_\\-]{20,}"+E,"g"),0,null,90),
+D("xai_api_key","XAI_API_KEY",A,"critical",new RegExp(B+"xai-[A-Za-z0-9]{20,}"+E,"g"),0,null,90),
+D("google_api_key","GCP_API_KEY",A,"high",new RegExp(B+"AIza[0-9A-Za-z_\\-]{35}"+E,"g"),0,null,90),
+D("google_oauth_client_secret","GOOGLE_OAUTH_SECRET",A,"high",new RegExp(B+"GOCSPX-[A-Za-z0-9_\\-]{28}"+E,"g"),0,null,90),
+D("github_pat","GITHUB_PAT",A,"critical",new RegExp(B+"ghp_[A-Za-z0-9]{36,}"+E,"g"),0,null,90),
+D("github_fine_grained_pat","GITHUB_FINE_GRAINED_PAT",A,"critical",new RegExp(B+"github_pat_[A-Za-z0-9_]{22,}"+E,"g"),0,null,92),
+D("github_other_token","GITHUB_TOKEN",A,"critical",new RegExp(B+"gh[ousr]_[A-Za-z0-9]{36,}"+E,"g"),0,null,90),
+D("gitlab_pat","GITLAB_PAT",A,"critical",new RegExp(B+"glpat-[A-Za-z0-9_\\-]{20,}"+E,"g"),0,null,90),
+D("huggingface_token","HUGGINGFACE_TOKEN",A,"high",new RegExp(B+"hf_[A-Za-z0-9]{30,}"+E,"g"),0,null,90),
+D("stripe_secret_key","STRIPE_SECRET_KEY",A,"critical",new RegExp(B+"sk_(?:live|test)_[A-Za-z0-9]{16,}"+E,"g"),0,null,90),
+D("stripe_restricted_key","STRIPE_RESTRICTED_KEY",A,"critical",new RegExp(B+"rk_(?:live|test)_[A-Za-z0-9]{16,}"+E,"g"),0,null,90),
+D("stripe_webhook_secret","STRIPE_WEBHOOK_SECRET",A,"high",new RegExp(B+"whsec_[A-Za-z0-9]{16,}"+E,"g"),0,null,90),
+D("slack_token","SLACK_TOKEN",A,"critical",new RegExp(B+"(?:xox[baprs]|xapp)-[A-Za-z0-9\\-]{10,}"+E,"g"),0,null,90),
+D("slack_webhook","SLACK_WEBHOOK",A,"high",/https:\/\/hooks\.slack\.com\/(?:services|workflows|triggers)\/[A-Za-z0-9\/_\-+]{20,}/g,0,null,92),
+D("sendgrid_api_key","SENDGRID_API_KEY",A,"high",new RegExp(B+"SG\\.[A-Za-z0-9_\\-]{16,}\\.[A-Za-z0-9_\\-]{16,}"+E,"g"),0,null,90),
+D("twilio_api_key","TWILIO_API_KEY",A,"high",new RegExp(B+"SK[0-9a-fA-F]{32}"+E,"g"),0,null,85),
+D("npm_token","NPM_TOKEN",A,"high",new RegExp(B+"npm_[A-Za-z0-9]{36}"+E,"g"),0,null,90),
+D("telegram_bot_token","TELEGRAM_BOT_TOKEN",A,"high",new RegExp("(?<![A-Za-z0-9_:])\\d{8,10}:AA[A-Za-z0-9_\\-]{32,}"+E,"g"),0,null,85),
+D("bearer_token","BEARER_TOKEN",A,"high",/\bBearer\s+([A-Za-z0-9\-._~+\/]{16,}={0,2})/gi,1,bearerOk,40),
+D("generic_secret","GENERIC_SECRET",A,"high",/\b[a-z0-9_\-]*(?:api[_\-]?key|secret|token|password|passwd|pwd|access[_\-]?key|private[_\-]?key|auth)[a-z0-9_\-]*\s*["']?\s*[:=]\s*["']?([^\s"'`,;]{16,})/gi,1,entropySecret,20),
+D("aws_access_key_id","AWS_ACCESS_KEY_ID",C,"critical",new RegExp(B+"(?:AKIA|ASIA|ABIA|ACCA)[0-9A-Z]{16}"+E,"g"),0,null,90),
+D("aws_secret_access_key","AWS_SECRET_ACCESS_KEY",C,"critical",/(?:aws[_\-]?secret[_\-]?access[_\-]?key|aws[_\-]?secret[_\-]?key|secret[_\-]?access[_\-]?key)\s*["']?\s*[:=]\s*["']?([A-Za-z0-9\/+=]{40})(?![A-Za-z0-9\/+=])/gi,1,null,88),
+D("postgres_url","POSTGRES_URL",C,"critical",/\bpostgres(?:ql)?:\/\/[^\s:\/@'"]+:[^\s@'"]+@[^\s'"<>]+/gi,0,null,85),
+D("mysql_url","MYSQL_URL",C,"critical",/\b(?:mysql|mariadb)(?:\+[a-z0-9]+)?:\/\/[^\s:\/@'"]+:[^\s@'"]+@[^\s'"<>]+/gi,0,null,85),
+D("mongodb_url","MONGODB_URL",C,"critical",/\bmongodb(?:\+srv)?:\/\/[^\s:\/@'"]+:[^\s@'"]+@[^\s'"<>]+/gi,0,null,85),
+D("redis_url","REDIS_URL",C,"critical",/\brediss?:\/\/[^\s@'"\/]*:[^\s@'"]+@[^\s'"<>]+/gi,0,null,85),
+D("amqp_url","AMQP_URL",C,"high",/\bamqps?:\/\/[^\s:\/@'"]+:[^\s@'"]+@[^\s'"<>]+/gi,0,null,85),
+D("url_basic_auth","URL_CREDENTIALS",C,"high",/\b[a-zA-Z][a-zA-Z0-9+.\-]*:\/\/[^\s:\/@'"]+:[^\s@'"]+@[^\s'"<>]+/g,0,null,75),
+D("private_key_pem","PRIVATE_KEY",K,"critical",/-----BEGIN (?:RSA |EC |DSA |OPENSSH |ENCRYPTED |PGP )?PRIVATE KEY(?: BLOCK)?-----[\s\S]*?-----END (?:RSA |EC |DSA |OPENSSH |ENCRYPTED |PGP )?PRIVATE KEY(?: BLOCK)?-----/g,0,null,99),
+D("jwt","JWT",K,"high",new RegExp(B+"eyJ[A-Za-z0-9_\\-]{8,}\\.eyJ[A-Za-z0-9_\\-]{8,}\\.[A-Za-z0-9_\\-]{8,}"+E,"g"),0,null,80),
+D("email","EMAIL",P,"medium",/(?<![A-Za-z0-9._%+\-])[A-Za-z0-9._%+\-]+@[A-Za-z0-9\-]+(?:\.[A-Za-z0-9\-]+)*\.[A-Za-z]{2,}(?![A-Za-z0-9\-])/g,0,null,60),
+D("ipv4_private","PRIVATE_IP",P,"low",/(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?![\d.])/g,0,ipPrivate,55),
+D("ipv4_public","PUBLIC_IP",P,"medium",/(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?![\d.])/g,0,ipPublic,55),
+D("cn_id_card","CN_ID",P,"high",/(?<![0-9A-Za-z])\d{17}[\dXx](?![0-9A-Za-z])/g,0,cnid,70),
+D("cn_mobile_phone","CN_PHONE",P,"medium",/(?<![\d\-+])(?:\+?86[\s\-]?)?1[3-9]\d{9}(?!\d)/g,0,null,65),
+D("phone_international","PHONE",P,"medium",/(?<![\w\-])(?:\+\d{1,3}[\s.\-]?\(?\d{1,4}\)?(?:[\s.\-]?\d{2,4}){2,4}|\(\d{3}\)\s?\d{3}[\s.\-]\d{4}|\d{3}[\s.\-]\d{3}[\s.\-]\d{4})(?!\d)/g,0,null,50),
+D("credit_card","CREDIT_CARD",P,"critical",/(?<![\d\-])(?:\d[ \-]?){12,18}\d(?![\d\-])/g,0,luhn,68)
+];
+
+function detect(text, cats){
+  var cands=[];
+  DETECTORS.forEach(function(d){
+    if(cats && !cats[d.category]) return;
+    d.re.lastIndex=0; var m;
+    while((m=d.re.exec(text))!==null){
+      var full=m[0], s=m.index, e=s+full.length;
+      if(full===""){ d.re.lastIndex++; continue; }
+      if(d.group){ var g=m[d.group]; if(g===undefined) continue; var gi=full.lastIndexOf(g); s=m.index+gi; e=s+g.length; }
+      if(e<=s) continue;
+      var val=text.slice(s,e);
+      if(d.validator && !d.validator(val)) continue;
+      cands.push({s:s,e:e,d:d});
+    }
+  });
+  cands.sort(function(a,b){ return (b.d.priority-a.d.priority) || ((b.e-b.s)-(a.e-a.s)) || (a.s-b.s); });
+  var chosen=[];
+  cands.forEach(function(c){ if(!chosen.some(function(x){return !(c.e<=x.s || c.s>=x.e);})) chosen.push(c); });
+  chosen.sort(function(a,b){return a.s-b.s;});
+  return chosen.map(function(c){ var before=text.slice(0,c.s); var line=before.split("\n").length; return {s:c.s,e:c.e,type:c.d.type,category:c.d.category,detector:c.d.id,severity:c.d.severity,value:text.slice(c.s,c.e),line:line}; });
+}
+
+var sessionVault = {};
+var sessionRev = {};
+
+function redact(text, cats, vault, rev){
+  vault = vault || {}; rev = rev || {};
+  var fs = detect(text, cats), counters={}, present={}, out=[], pos=0;
+  Object.keys(vault).forEach(function(ph){ var m=/^<([A-Z][A-Z0-9_]*?)_(\d+)>$/.exec(ph); if(m) counters[m[1]]=Math.max(counters[m[1]]||0,+m[2]); });
+  var pm, pre= /<([A-Z][A-Z0-9_]*?)_(\d+)>/g; while((pm=pre.exec(text))!==null) present[pm[0]]=1;
+  fs.forEach(function(f){
+    out.push(text.slice(pos,f.s));
+    var ph = rev[f.value];
+    if(!ph){ var n=counters[f.type]||0, cand; do { n++; cand="<"+f.type+"_"+n+">"; } while(present[cand]||vault[cand]); counters[f.type]=n; ph=cand; vault[ph]=f.value; rev[f.value]=ph; }
+    f.placeholder=ph; out.push(ph); pos=f.e;
+  });
+  out.push(text.slice(pos));
+  return {text: out.join(""), findings: fs, vault: vault};
+}
+function restore(text, vault){
+  var n=0; var out=text.replace(/<([A-Z][A-Z0-9_]*?)_(\d+)>/g, function(k){ if(Object.prototype.hasOwnProperty.call(vault,k)){ n++; return vault[k]; } return k; });
+  return {text: out, count: n};
+}
+window.PromptShield = {detect: detect, redact: redact, restore: restore, DETECTORS: DETECTORS, vault: function(){return sessionVault;}};
+
+function $(id){ return document.getElementById(id); }
+function esc(s){ return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+function cats(){ var c={}; document.querySelectorAll("#toggles input").forEach(function(i){ c[i.getAttribute("data-cat")] = i.checked; }); return c; }
+
+var SAMPLE = [
+"# .env (production) - do not commit",
+"OPENAI_API_KEY=sk-proj-Zx8Kq2LmN4pR7tVw9YbC1dF3gH6jK8mQ0sT2uV4wX6yZ",
+"ANTHROPIC_API_KEY=sk-ant-api03-Qw9Er7Ty5Ui3Op1As2Df4Gh6Jk8Lz0Xc2Vb4Nm6",
+"XAI_API_KEY=xai-Ab12Cd34Ef56Gh78Ij90Kl12Mn34Op56",
+"AWS_ACCESS_KEY_ID=AKIAIOSFODNN7EXAMPLE",
+"AWS_SECRET_ACCESS_KEY=wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY",
+"GITHUB_TOKEN=ghp_AbCdEfGhIjKlMnOpQrStUvWxYz1234567890",
+"STRIPE_SECRET_KEY=sk_live_51H8xYzAbCdEfGhIjKlMnOpQr",
+"SLACK_WEBHOOK=https://hooks.slack.com/services/T00000000/B00000000/XXXXXXXXXXXXXXXXXXXXXXXX",
+"DATABASE_URL=postgres://appuser:S3cr3tP%40ss@db.internal:5432/app",
+"REDIS_URL=redis://:redisPw123@cache.internal:6379/0",
+"SESSION_SECRET=9f8a7b6c5d4e3f2a1b0c9d8e7f6a5b4c",
+"",
+"# stack trace from support ticket",
+"Traceback (most recent call last):",
+"  File \"billing.py\", line 42, in charge",
+"    requests.post(url, headers={\"Authorization\": \"Bearer abcdef1234567890ABCDEF1234567890xyz\"})",
+"psycopg2.OperationalError: could not connect to server at 10.0.12.7, public endpoint 203.0.113.42",
+"",
+"{\"customer\": \"alice.wong@example.com\", \"phone\": \"13812345678\", \"card\": \"4242 4242 4242 4242\", \"id\": \"11010519491231002X\"}"
+].join("\n");
+var SAMPLE_REPLY = "I found 3 issues:\n1. <OPENAI_API_KEY_1> and <ANTHROPIC_API_KEY_1> are committed in plain text - rotate them.\n2. <DATABASE_URL_PLACEHOLDER> embeds a password; move <REDIS_URL_1> to a secret manager.\n3. The log exposes customer PII: <EMAIL_1>, <CN_PHONE_1> and card <CREDIT_CARD_1>.";
+SAMPLE_REPLY = SAMPLE_REPLY.replace("<DATABASE_URL_PLACEHOLDER>", "<POSTGRES_URL_1>");
+
+var lastScrubbed = "";
+function runScrub(){
+  var text = $("input").value;
+  sessionVault = {}; sessionRev = {};
+  var r = redact(text, cats(), sessionVault, sessionRev);
+  lastScrubbed = r.text;
+  var h=[], pos=0;
+  r.findings.forEach(function(f){ h.push(esc(text.slice(pos,f.s))); h.push("<mark class=\""+f.category+"\" title=\""+esc(f.placeholder+" | "+f.detector)+"\">"+esc(text.slice(f.s,f.e))+"</mark>"); pos=f.e; });
+  h.push(esc(text.slice(pos)));
+  $("highlight").innerHTML = text ? h.join("") : "<span class=\"muted\">Nothing to scan yet.</span>";
+  var s = esc(r.text).replace(/&lt;([A-Z][A-Z0-9_]*?_\d+)&gt;/g, "<span class=\"ph\">&lt;$1&gt;</span>");
+  $("scrubbed").innerHTML = text ? s : "<span class=\"muted\">Scrubbed output appears here.</span>";
+  var byCat={}, byType={}, uniq={};
+  r.findings.forEach(function(f){ byCat[f.category]=(byCat[f.category]||0)+1; byType[f.type]=(byType[f.type]||0)+1; uniq[f.placeholder]=1; });
+  var labels={api_keys:"API keys",cloud_db:"Cloud / DB",private_keys_jwt:"Private keys / JWT",pii:"PII"};
+  var chips=[];
+  if(text) chips.push("<span class=\"chip\"><b>"+r.findings.length+"</b> findings | <b>"+Object.keys(uniq).length+"</b> unique</span>");
+  Object.keys(labels).forEach(function(k){ if(byCat[k]) chips.push("<span class=\"chip\">"+labels[k]+": <b>"+byCat[k]+"</b></span>"); });
+  Object.keys(byType).sort().forEach(function(t){ chips.push("<span class=\"chip\">"+t+" x"+byType[t]+"</span>"); });
+  $("stats").innerHTML = chips.join("");
+  $("map-info").textContent = Object.keys(sessionVault).length + " placeholder(s) in this session's map";
+  runRestore();
+}
+function runRestore(){
+  var reply = $("reply").value;
+  var r = restore(reply, sessionVault);
+  $("restored").textContent = reply ? r.text : "";
+  $("restore-status").textContent = reply ? "Restored " + r.count + " placeholder(s)" : "";
+}
+
+function copyText(t, statusEl, msg){
+  function done(){ statusEl.textContent = msg; setTimeout(function(){ statusEl.textContent=""; }, 2500); }
+  function fallback(){ var ta=document.createElement("textarea"); ta.value=t; document.body.appendChild(ta); ta.select(); try{ document.execCommand("copy"); }catch(e){} document.body.removeChild(ta); done(); }
+  if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(t).then(done, fallback); } else fallback();
+}
+
+function switchTab(name){
+  ["scrub","restore"].forEach(function(n){ var on = n===name; $("tab-"+n).classList.toggle("active", on); $("tab-"+n).setAttribute("aria-selected", on?"true":"false"); $("panel-"+n).hidden = !on; });
+  $("toggles").style.display = name==="scrub" ? "" : "none";
+}
+
+document.addEventListener("DOMContentLoaded", function(){
+  $("input").addEventListener("input", runScrub);
+  $("reply").addEventListener("input", runRestore);
+  document.querySelectorAll("#toggles input").forEach(function(i){ i.addEventListener("change", runScrub); });
+  document.querySelectorAll(".tab").forEach(function(b){ b.addEventListener("click", function(){ switchTab(b.getAttribute("data-tab")); }); });
+  $("btn-sample").addEventListener("click", function(){ $("input").value = SAMPLE; runScrub(); });
+  $("btn-clear").addEventListener("click", function(){ $("input").value = ""; $("reply").value=""; runScrub(); });
+  $("btn-sample-reply").addEventListener("click", function(){ if(!$("input").value){ $("input").value = SAMPLE; runScrub(); } $("reply").value = SAMPLE_REPLY; runRestore(); });
+  $("btn-copy").addEventListener("click", function(){ copyText(lastScrubbed, $("copy-status"), "Copied safe prompt"); });
+  $("btn-copy-restored").addEventListener("click", function(){ copyText($("restored").textContent, $("restore-status"), "Copied restored reply"); });
+  $("btn-download-map").addEventListener("click", function(){
+    var blob = new Blob([JSON.stringify({version:1, placeholders: sessionVault}, null, 2)], {type:"application/json"});
+    var a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="promptshield-vault.json"; document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(a.href);
+  });
+  runScrub();
+});
+})();
+</script>
+</body>
+</html>

@@ -75,7 +75,9 @@ Other commands:
 | SOC 2 / HIPAA / PIPL compliance rule pack | — | ✅ |
 | Executive HTML secret-audit report | — | ✅ |
 
-Get the Pro Kit: [GitHub Sponsors](https://github.com/sponsors/Scramers) · [Request a license via GitHub Issue](https://github.com/Scramers/promptshield/issues/new?title=PromptShield+Pro+Kit+License+Request)
+Get the Pro Kit: [Buy Pro Kit — $29 (Instant Download · PayPal & Card)](https://payhip.com/b/zEBCb) · Team ($79) / enterprise: [request a license via GitHub Issue](https://github.com/Scramers/promptshield/issues/new?title=PromptShield+Pro+Kit+License+Request)
+
+Direct payment: Base USDC `0x87c372788808f03E7250a335497EF3236aC949b2` · PayPal `zgj7334@gmail.com`
 
 ## Limitations
 
